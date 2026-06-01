@@ -1,0 +1,42 @@
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Lexend", ui-sans-serif, system-ui, sans-serif;
+  
+  --color-primary: #0c6780;
+  --color-primary-container: #87ceeb;
+  --color-on-primary-container: #001f29;
+  
+  --color-secondary: #705b37;
+  --color-secondary-container: #fbdfb0;
+  --color-on-secondary-container: #271900;
+  
+  --color-surface: #f7f9fc;
+  --color-on-surface: #191c1e;
+  --color-surface-variant: #e0e3e5;
+  --color-on-surface-variant: #3f484c;
+  
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
+  --radius-3xl: 3rem;
+}
+
+@layer base {
+  body {
+    @apply bg-surface text-on-surface font-sans antialiased;
+  }
+}
+
+.glass-panel {
+  @apply backdrop-blur-xl bg-white/80 border border-white/40;
+}
+
+.ripple-bg {
+  background: radial-gradient(circle at center, var(--color-secondary-container) 0%, transparent 70%);
+  opacity: 0.15;
+}
+
+.safe-pb {
+  padding-bottom: env(safe-area-inset-bottom);
+}

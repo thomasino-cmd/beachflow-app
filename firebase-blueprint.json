@@ -1,0 +1,93 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" }
+      },
+      "required": ["uid", "email"]
+    },
+    "LogEntry": {
+      "title": "LogEntry",
+      "description": "A daily work shift entry",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "description": "YYYY-MM-DD" },
+        "start": { "type": "string" },
+        "end": { "type": "string" },
+        "isPaid": { "type": "boolean" },
+        "isWorked": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "customAmount": { "type": "number" },
+        "isRainedOut": { "type": "boolean" }
+      },
+      "required": ["date", "start", "end", "isPaid", "isWorked"]
+    },
+    "DayNote": {
+      "title": "DayNote",
+      "description": "Personal notes for a specific day",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "description": "YYYY-MM-DD" },
+        "text": { "type": "string" },
+        "hasAudio": { "type": "boolean" },
+        "hasImages": { "type": "boolean" }
+      },
+      "required": ["date", "text"]
+    },
+    "NfcDevice": {
+      "title": "NfcDevice",
+      "description": "A configured NFC tag/sensor",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "uid": { "type": "string" },
+        "type": { "type": "string", "enum": ["umbrella", "cabin", "service"] },
+        "lastConfigured": { "type": "string" }
+      },
+      "required": ["id", "name", "uid", "type"]
+    },
+    "ScheduleSettings": {
+      "title": "ScheduleSettings",
+      "description": "User settings for the summer schedule",
+      "type": "object",
+      "properties": {
+        "summerStart": { "type": "string" },
+        "summerEnd": { "type": "string" },
+        "activeDays": { 
+          "type": "array",
+          "items": { "type": "boolean" }
+        }
+      },
+      "required": ["summerStart", "summerEnd", "activeDays"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Store user profiles"
+    },
+    "users/{userId}/logs/{date}": {
+      "schema": "LogEntry",
+      "description": "Store daily work logs per user"
+    },
+    "users/{userId}/notes/{date}": {
+      "schema": "DayNote",
+      "description": "Store personal day notes per user"
+    },
+    "users/{userId}/nfcDevices/{deviceId}": {
+      "schema": "NfcDevice",
+      "description": "Store configured NFC sensors per user"
+    },
+    "users/{userId}/config/schedule": {
+      "schema": "ScheduleSettings",
+      "description": "Store summer schedule configuration"
+    }
+  }
+}

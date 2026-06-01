@@ -1,0 +1,128 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints ---
+
+    function isValidUser(data) {
+      let requiredFields = ['uid', 'email', 'displayName', 'photoURL'];
+      return data.keys().hasAll(requiredFields)
+          && data.keys().size() == 4
+          && data.uid == request.auth.uid
+          && data.email is string && data.email.size() <= 128
+          && data.displayName is string && data.displayName.size() <= 128
+          && data.photoURL is string && data.photoURL.size() <= 512;
+    }
+
+    function isValidLogEntry(data) {
+      let requiredFields = ['date', 'start', 'end', 'isPaid', 'isWorked'];
+      return data.keys().hasAll(requiredFields)
+          && data.keys().size() <= 8
+          && data.date is string && data.date.size() == 10
+          && data.start is string && data.start.size() == 5
+          && data.end is string && data.end.size() == 5
+          && data.isPaid is bool
+          && data.isWorked is bool
+          && (!data.keys().hasAny(['notes']) || (data.notes is string && data.notes.size() <= 2000))
+          && (!data.keys().hasAny(['customAmount']) || (data.customAmount is number))
+          && (!data.keys().hasAny(['isRainedOut']) || (data.isRainedOut is bool));
+    }
+
+    function isValidDayNote(data) {
+      let requiredFields = ['date', 'text'];
+      return data.keys().hasAll(requiredFields)
+          && (data.keys().size() == 2 || data.keys().hasAny(['hasAudio', 'hasImages']))
+          && data.date is string && data.date.size() == 10
+          && data.text is string && data.text.size() <= 5000
+          && (!data.keys().hasAny(['hasAudio']) || data.hasAudio is bool)
+          && (!data.keys().hasAny(['hasImages']) || data.hasImages is bool);
+    }
+
+    function isValidNfcDevice(data) {
+       let requiredFields = ['id', 'name', 'uid', 'type', 'lastConfigured'];
+       return data.keys().hasAll(requiredFields)
+          && data.keys().size() == 5
+          && data.id is string && data.id.size() <= 128
+          && data.name is string && data.name.size() <= 128
+          && data.uid is string && data.uid.size() <= 64
+          && data.type in ['umbrella', 'cabin', 'service']
+          && data.lastConfigured is string && data.lastConfigured.size() <= 128;
+    }
+
+    function isValidSchedule(data) {
+      return data.keys().hasAll(['summerStart', 'summerEnd', 'activeDays'])
+          && data.keys().size() == 3
+          && data.summerStart is string && data.summerStart.size() == 5
+          && data.summerEnd is string && data.summerEnd.size() == 5
+          && data.activeDays is list && data.activeDays.size() == 7;
+    }
+
+    // --- Collections ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming())
+                   && incoming().uid == existing().uid
+                   && incoming().email == existing().email;
+
+      match /logs/{date} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(date) && isValidLogEntry(incoming());
+        allow update: if isOwner(userId) && isValidId(date) && isValidLogEntry(incoming())
+                     && incoming().date == existing().date;
+        allow delete: if isOwner(userId);
+      }
+
+      match /notes/{date} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(date) && isValidDayNote(incoming());
+        allow update: if isOwner(userId) && isValidId(date) && isValidDayNote(incoming())
+                     && incoming().date == existing().date;
+        allow delete: if isOwner(userId);
+      }
+
+      match /nfcDevices/{deviceId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(deviceId) && isValidNfcDevice(incoming());
+        allow update: if isOwner(userId) && isValidId(deviceId) && isValidNfcDevice(incoming())
+                     && incoming().id == existing().id;
+        allow delete: if isOwner(userId);
+      }
+
+      match /config/schedule {
+        allow get: if isOwner(userId);
+        allow write: if isOwner(userId) && isValidSchedule(incoming());
+      }
+    }
+  }
+}
