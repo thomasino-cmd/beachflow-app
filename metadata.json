@@ -1,6 +1,1 @@
-{
-  "name": "BeachFlow",
-  "description": "A high-end Mediterranean beach management app for shoreline dashboards, shift tracking, and smart NFC sensor configuration.",
-  "requestFramePermissions": ["geolocation", "camera", "microphone"],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
+{"name":"BeachFlow","description":"A high-end Mediterranean beach management app for shoreline dashboards, shift tracking, and smart NFC sensor configuration.","requestFramePermissions":["geolocation","camera","microphone"],"majorCapabilities":["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]}
