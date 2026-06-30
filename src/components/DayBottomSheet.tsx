@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, CheckCircle, Wallet, Mic, Image as ImageIcon, Camera, CloudRain, AlertCircle } from 'lucide-react';
+import { X, CheckCircle, Wallet, Mic, Image as ImageIcon, Camera, CloudRain, AlertCircle, Plus } from 'lucide-react';
 import { Button } from './ui/Button';
 import { DayNote, LogEntry } from '../types';
 import { formatDateKey, calculateHours } from '../utils/helpers';
@@ -34,6 +34,27 @@ export const DayBottomSheet = ({
   const [localText, setLocalText] = React.useState('');
 
   const currentNoteText = getNote(selectedDate)?.text || '';
+
+  const isSelectedRetro = (() => {
+    try {
+      const m = selectedDate.getMonth(); // 4 = May, 5 = June
+      const d = selectedDate.getDate();
+      return (m === 4 || m === 5) && !(m === 4 && (d === 1 || d === 2 || d === 3));
+    } catch {
+      return false;
+    }
+  })();
+
+  const getSelectedDayEarnings = (log: LogEntry | undefined) => {
+    if (!log) return 0;
+    if (log.isRainedOut) return 0;
+    if (isSelectedRetro) {
+      const hours = calculateHours(log.start, log.end);
+      return hours * 10;
+    }
+    if (log.customAmount !== undefined) return log.customAmount;
+    return 50;
+  };
 
   React.useEffect(() => {
     if (isOpen) {
@@ -122,58 +143,83 @@ export const DayBottomSheet = ({
             <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-2 custom-scrollbar">
               {currentScreen === 'log' && (
                 <div className="space-y-6">
-                  {/* Rain Toggle */}
-                  <button 
-                    onClick={() => {
-                      const current = getLog(selectedDate) || {
-                        date: formatDateKey(selectedDate),
-                        start: '08:00',
-                        end: '14:00',
-                        isPaid: false,
-                        isWorked: false,
-                      };
-                      updateLog({
-                        ...current,
-                        isRainedOut: !current.isRainedOut,
-                        isWorked: false, // If it's a rain day, it's NOT a worked day
-                      });
-                    }}
-                    className={`w-full h-14 rounded-full flex items-center justify-between px-6 border-2 transition-all ${getLog(selectedDate)?.isRainedOut ? 'bg-blue-50 border-blue-500 text-blue-700' : 'bg-white border-surface-variant text-on-surface-variant opacity-60'}`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <CloudRain size={20} />
-                      <span className="font-bold">Cancellato per Pioggia</span>
-                    </div>
-                    {getLog(selectedDate)?.isRainedOut ? <CheckCircle size={20} /> : <div className="w-5 h-5 rounded-full border-2 border-surface-variant" />}
-                  </button>
-
-                  {/* Working Toggle */}
-                  {!getLog(selectedDate)?.isRainedOut && (
-                    <div className="flex items-center justify-between p-4 bg-surface rounded-2xl border border-surface-variant">
+                  {/* Unified Status Choice */}
+                  <label className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest ml-4">Stato del Giorno</label>
+                  <div className="grid grid-cols-1 gap-3">
+                    {/* Worked Day Option */}
+                    <button 
+                      onClick={() => {
+                        const current = getLog(selectedDate);
+                        const isActive = current?.isWorked && !current?.isRainedOut && !current?.isSick;
+                        updateLog({
+                          date: formatDateKey(selectedDate),
+                          start: current?.start || '08:00',
+                          end: current?.end || '14:00',
+                          isPaid: current?.isPaid || false,
+                          isWorked: !isActive,
+                          isRainedOut: false,
+                          isSick: false
+                        });
+                      }}
+                      className={`w-full h-14 rounded-full flex items-center justify-between px-6 border-2 transition-all ${getLog(selectedDate)?.isWorked && !getLog(selectedDate)?.isRainedOut && !getLog(selectedDate)?.isSick ? 'bg-emerald-50 border-emerald-500 text-emerald-700 font-bold' : 'bg-white border-surface-variant text-on-surface-variant opacity-60'}`}
+                    >
                       <div className="flex items-center gap-3">
-                        <div className={`p-2 rounded-lg ${getLog(selectedDate)?.isWorked ? 'bg-primary/10 text-primary' : 'bg-slate-100 text-slate-400'}`}>
-                          <CheckCircle size={20} />
-                        </div>
+                        <CheckCircle size={20} className={getLog(selectedDate)?.isWorked && !getLog(selectedDate)?.isRainedOut && !getLog(selectedDate)?.isSick ? 'text-emerald-600' : ''} />
                         <span className="font-bold">Giorno Lavorato</span>
                       </div>
-                      <button 
-                        onClick={() => {
-                          const current = getLog(selectedDate);
-                          updateLog({
-                            date: formatDateKey(selectedDate),
-                            start: current?.start || '08:00',
-                            end: current?.end || '14:00',
-                            isPaid: current?.isPaid || false,
-                            isWorked: !current?.isWorked,
-                            isRainedOut: false
-                          });
-                        }}
-                        className={`w-14 h-8 rounded-full transition-colors relative ${getLog(selectedDate)?.isWorked ? 'bg-primary' : 'bg-slate-300'}`}
-                      >
-                        <div className={`absolute top-1 w-6 h-6 rounded-full bg-white transition-all ${getLog(selectedDate)?.isWorked ? 'left-7' : 'left-1'}`} />
-                      </button>
-                    </div>
-                  )}
+                      {getLog(selectedDate)?.isWorked && !getLog(selectedDate)?.isRainedOut && !getLog(selectedDate)?.isSick ? <CheckCircle size={20} /> : <div className="w-5 h-5 rounded-full border-2 border-surface-variant" />}
+                    </button>
+
+                    {/* Canceled for Rain Option */}
+                    <button 
+                      onClick={() => {
+                        const current = getLog(selectedDate);
+                        const isActive = current?.isRainedOut;
+                        updateLog({
+                          date: formatDateKey(selectedDate),
+                          start: current?.start || '08:00',
+                          end: current?.end || '14:00',
+                          isPaid: current?.isPaid || false,
+                          isWorked: false,
+                          isRainedOut: !isActive,
+                          isSick: false
+                        });
+                      }}
+                      className={`w-full h-14 rounded-full flex items-center justify-between px-6 border-2 transition-all ${getLog(selectedDate)?.isRainedOut ? 'bg-blue-50 border-blue-500 text-blue-700 font-bold' : 'bg-white border-surface-variant text-on-surface-variant opacity-60'}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <CloudRain size={20} className={getLog(selectedDate)?.isRainedOut ? 'text-blue-600' : ''} />
+                        <span className="font-bold">Cancellato per Pioggia</span>
+                      </div>
+                      {getLog(selectedDate)?.isRainedOut ? <CheckCircle size={20} /> : <div className="w-5 h-5 rounded-full border-2 border-surface-variant" />}
+                    </button>
+
+                    {/* Injury Option */}
+                    <button 
+                      onClick={() => {
+                        const current = getLog(selectedDate);
+                        const isActive = current?.isSick;
+                        updateLog({
+                          date: formatDateKey(selectedDate),
+                          start: current?.start || '08:00',
+                          end: current?.end || '14:00',
+                          isPaid: current?.isPaid || false,
+                          isWorked: false,
+                          isRainedOut: false,
+                          isSick: !isActive
+                        });
+                      }}
+                      className={`w-full h-14 rounded-full flex items-center justify-between px-6 border-2 transition-all ${getLog(selectedDate)?.isSick ? 'bg-red-50/60 border-red-600 text-red-950 font-bold shadow-sm' : 'bg-white border-surface-variant text-on-surface-variant opacity-60'}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <Plus size={20} strokeWidth={4.5} className={getLog(selectedDate)?.isSick ? 'text-red-600' : 'text-slate-400'} />
+                        <span className="font-bold">Infortunio / Malattia</span>
+                      </div>
+                      {getLog(selectedDate)?.isSick ? <CheckCircle size={20} className="text-red-600" /> : <div className="w-5 h-5 rounded-full border-2 border-surface-variant" />}
+                    </button>
+                  </div>
+
+
 
                   {getLog(selectedDate)?.isWorked && (
                     <motion.div 
@@ -220,9 +266,11 @@ export const DayBottomSheet = ({
 
                         <div className="pt-4 border-t border-primary/10 flex justify-between items-center">
                           <div>
-                            <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest opacity-60">Guadagno Fisso</p>
+                            <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest opacity-60">
+                              {isSelectedRetro ? 'Guadagno Orario (10€/h)' : 'Guadagno Fisso'}
+                            </p>
                             <p className={`text-2xl font-bold ${getLog(selectedDate)?.isRainedOut ? 'text-blue-500' : getLog(selectedDate)?.customAmount === 30 ? 'text-red-600' : 'text-primary'}`}>
-                              €{getLog(selectedDate)?.isRainedOut ? '0' : (getLog(selectedDate)?.customAmount ?? 50)}
+                              €{getLog(selectedDate)?.isRainedOut ? '0' : getSelectedDayEarnings(getLog(selectedDate))}
                             </p>
                           </div>
                           {getLog(selectedDate)?.customAmount === 30 && (

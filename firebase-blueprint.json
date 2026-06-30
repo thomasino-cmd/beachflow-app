@@ -24,7 +24,8 @@
         "isWorked": { "type": "boolean" },
         "notes": { "type": "string" },
         "customAmount": { "type": "number" },
-        "isRainedOut": { "type": "boolean" }
+        "isRainedOut": { "type": "boolean" },
+        "isSick": { "type": "boolean" }
       },
       "required": ["date", "start", "end", "isPaid", "isWorked"]
     },

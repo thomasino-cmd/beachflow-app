@@ -170,9 +170,9 @@ export default function App() {
           
           // Reverse geocoding for a better name (simple fallback)
           try {
-            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+            const res = await fetch(`/api/reverse-geocode?lat=${latitude}&lon=${longitude}`);
             const geo = await res.json();
-            setLocationName(geo.address.city || geo.address.town || geo.address.village || 'Vostra Spiaggia');
+            setLocationName(geo.city || 'Vostra Spiaggia');
           } catch {
             setLocationName('Vostra Spiaggia');
           }

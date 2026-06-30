@@ -34,6 +34,7 @@ export interface LogEntry {
   isWorked: boolean;
   customAmount?: number;
   isRainedOut?: boolean;
+  isSick?: boolean;
 }
 
 export interface Weather {

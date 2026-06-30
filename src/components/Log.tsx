@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, Bookmark, CheckCircle, Clock, Info, CloudRain } from 'lucide-react';
-import { getMonthDays } from '../utils/helpers';
+import { ChevronLeft, ChevronRight, Bookmark, CheckCircle, Clock, Info, CloudRain, Cloud, Plus } from 'lucide-react';
+import { getMonthDays, calculateHours } from '../utils/helpers';
 import { LogEntry } from '../types';
 
 interface LogProps {
@@ -117,7 +117,6 @@ export const Log = ({
               const isCurrentMonth = day.getMonth() === currentMonthDate.getMonth();
               const log = getLog(day);
               const notePresent = hasNote(day);
-              const earnings = log?.customAmount !== undefined ? log.customAmount : 50;
 
               if (!isCurrentMonth) {
                 return (
@@ -130,6 +129,92 @@ export const Log = ({
               const isPaid = log?.isPaid;
               const isWorked = log?.isWorked;
               const isRainedOut = log?.isRainedOut;
+              const isSick = log?.isSick;
+
+              if (isSick) {
+                return (
+                  <button
+                    key={day.toISOString()}
+                    onClick={() => handleDayClick(day)}
+                    className={`flex-1 ${isVeryCramped ? 'min-w-[36px] min-[365px]:min-w-[42px]' : 'min-w-[50px]'} aspect-[3/4.2] sm:aspect-square flex flex-col items-center justify-between ${isVeryCramped ? 'py-1 px-0.5' : 'py-2 px-1.5'} rounded-[1.2rem] sm:rounded-[1.6rem] transition-all relative overflow-hidden group active:scale-95 duration-150 bg-gradient-to-br from-slate-50 to-red-200 hover:from-slate-100 hover:to-red-300 text-red-950 border-2 border-red-400 shadow-md shadow-red-200/30`}
+                  >
+                    {/* Note marker */}
+                    {notePresent && (
+                      <div className={`absolute ${isVeryCramped ? 'top-1 right-1' : 'top-2 right-2'} text-red-800 z-10`}>
+                        <Bookmark size={isVeryCramped ? 10 : 13} fill="currentColor" fillOpacity={0.4} className="drop-shadow-sm" />
+                      </div>
+                    )}
+
+                    {/* Date Block */}
+                    <div className="flex flex-col items-center justify-center pt-0.5 z-10">
+                      <span className={`${isVeryCramped ? 'text-[13px] min-[365px]:text-[15px]' : 'text-[16px]'} sm:text-[18px] font-black tracking-tight leading-none text-red-950`}>
+                        {day.getDate()}
+                      </span>
+                      <span className={`${isVeryCramped ? 'text-[7.5px] min-[365px]:text-[8.5px]' : 'text-[9.5px]'} font-black uppercase text-red-600/80`}>
+                        {getDayLabel(day)}
+                      </span>
+                    </div>
+
+                    {/* Red Cross Icon filling the card nicely */}
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none pt-6 opacity-45">
+                      <Plus className="w-4/5 h-4/5 max-w-[42px] max-h-[42px] text-red-600 drop-shadow-sm" strokeWidth={5} />
+                    </div>
+                  </button>
+                );
+              }
+
+              if (isRainedOut) {
+                return (
+                  <button
+                    key={day.toISOString()}
+                    onClick={() => handleDayClick(day)}
+                    className={`flex-1 ${isVeryCramped ? 'min-w-[36px] min-[365px]:min-w-[42px]' : 'min-w-[50px]'} aspect-[3/4.2] sm:aspect-square flex flex-col items-center justify-between ${isVeryCramped ? 'py-1 px-0.5' : 'py-2 px-1.5'} rounded-[1.2rem] sm:rounded-[1.6rem] transition-all relative overflow-hidden group active:scale-95 duration-150 bg-gradient-to-br from-blue-50 to-sky-200 hover:from-blue-100 text-blue-900 border-2 border-blue-400 shadow-md shadow-blue-200/40`}
+                  >
+                    {/* Note marker */}
+                    {notePresent && (
+                      <div className={`absolute ${isVeryCramped ? 'top-1 right-1' : 'top-2 right-2'} text-blue-700 z-10`}>
+                        <Bookmark size={isVeryCramped ? 10 : 13} fill="currentColor" fillOpacity={0.4} className="drop-shadow-sm" />
+                      </div>
+                    )}
+
+                    {/* Date Block */}
+                    <div className="flex flex-col items-center justify-center pt-0.5 z-10">
+                      <span className={`${isVeryCramped ? 'text-[13px] min-[365px]:text-[15px]' : 'text-[16px]'} sm:text-[18px] font-black tracking-tight leading-none text-blue-900`}>
+                        {day.getDate()}
+                      </span>
+                      <span className={`${isVeryCramped ? 'text-[7.5px] min-[365px]:text-[8.5px]' : 'text-[9.5px]'} font-black uppercase text-blue-600/70`}>
+                        {getDayLabel(day)}
+                      </span>
+                    </div>
+
+                    {/* Rain Cloud Icon filling the card nicely */}
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none pt-6 opacity-45">
+                      <Cloud className="w-4/5 h-4/5 max-w-[42px] max-h-[42px] text-blue-600/85 drop-shadow-sm" />
+                    </div>
+                  </button>
+                );
+              }
+
+              const hours = log ? calculateHours(log.start, log.end) : 0;
+              const m = day.getMonth(); // 4 = May, 5 = June
+              const dNum = day.getDate();
+              const isRetro = (m === 4 || m === 5) && !(m === 4 && (dNum === 1 || dNum === 2 || dNum === 3));
+              const earnings = isRainedOut ? 0 : (log?.customAmount !== undefined ? log.customAmount : (isRetro && isWorked ? hours * 10 : 50));
+
+              let hoursBanner = null;
+              if (isWorked && isRetro) {
+                hoursBanner = (
+                  <div className={`mt-0.5 px-1 py-0.5 rounded-full text-[9px] font-black flex items-center justify-center gap-0.5 shadow-sm border ${
+                    isToday 
+                      ? 'bg-white/20 text-white border-white/30' 
+                      : isPaid 
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-200' 
+                        : 'bg-amber-100 text-amber-850 border-amber-200'
+                  }`}>
+                    <span>{hours.toFixed(1)}h</span>
+                  </div>
+                );
+              }
 
               let cardStyle = "";
               let statusText = "Turno";
@@ -139,12 +224,7 @@ export const Log = ({
               const holidayOrPrefestivo = isHolidayOrPrefestivo(day);
               const holidayReason = getSpecialReason(day);
 
-              if (isRainedOut) {
-                cardStyle = "bg-gradient-to-br from-blue-50 to-sky-100 hover:from-blue-100/95 text-blue-800 border-2 border-blue-200/80 shadow-md shadow-blue-100/10";
-                statusText = "Pioggia";
-                badgeIcon = <CloudRain size={isVeryCramped ? 12 : 16} className="text-blue-500 animate-pulse" />;
-                earnedText = "0€";
-              } else if (isWorked) {
+              if (isWorked) {
                 if (isPaid) {
                   cardStyle = "bg-gradient-to-br from-emerald-50 to-teal-100 hover:from-emerald-100/80 text-emerald-800 border-2 border-emerald-300 shadow-md shadow-emerald-250/10";
                   statusText = "Saldato";
@@ -206,9 +286,13 @@ export const Log = ({
                   {/* Status Indicator */}
                   <div className="flex flex-col items-center justify-center pb-0.5 gap-0.5">
                     {badgeIcon && <div className="mb-0.5">{badgeIcon}</div>}
-                    <span className={`${isVeryCramped ? 'text-[7px] min-[365px]:text-[8px] max-w-[38px] min-[365px]:max-w-[45px]' : 'text-[8.5px] max-w-[51px]'} font-extrabold uppercase tracking-tight text-center truncate ${isToday ? 'text-white' : 'text-slate-600'}`}>
-                      {earnedText || statusText}
-                    </span>
+                    {hoursBanner ? (
+                      hoursBanner
+                    ) : (
+                      <span className={`${isVeryCramped ? 'text-[7px] min-[365px]:text-[8px] max-w-[38px] min-[365px]:max-w-[45px]' : 'text-[8.5px] max-w-[51px]'} font-extrabold uppercase tracking-tight text-center truncate ${isToday ? 'text-white' : 'text-slate-600'}`}>
+                        {earnedText || statusText}
+                      </span>
+                    )}
                   </div>
                 </button>
               );
@@ -225,7 +309,7 @@ export const Log = ({
 
               weekDays.forEach((day) => {
                 const log = getLog(day);
-                const isSpecial = isHolidayOrPrefestivo(day) || log?.isWorked || log?.isRainedOut;
+                const isSpecial = isHolidayOrPrefestivo(day) || log?.isWorked || log?.isRainedOut || log?.isSick;
 
                 if (isSpecial) {
                   if (currentGroup.length > 0) {
@@ -279,6 +363,8 @@ export const Log = ({
                               btnStyle = "bg-transparent text-slate-300 pointer-events-none opacity-20";
                             } else if (isToday) {
                               btnStyle = "bg-gradient-to-br from-indigo-500 to-indigo-600 text-white shadow-md shadow-indigo-100 ring-2 ring-indigo-300";
+                            } else if (log?.isSick) {
+                              btnStyle = "bg-red-50/60 border border-red-200 text-red-700 hover:bg-red-100";
                             } else if (log?.isRainedOut) {
                               btnStyle = "bg-sky-50 border border-sky-100 text-sky-600 hover:bg-sky-100";
                             } else if (log?.isWorked) {
@@ -309,6 +395,9 @@ export const Log = ({
                                     )}
                                     {log?.isRainedOut && (
                                       <div className={`${isVeryCramped ? 'w-1' : 'w-1.5'} ${isVeryCramped ? 'h-1' : 'h-1.5'} rounded-full bg-sky-400`} />
+                                    )}
+                                    {log?.isSick && (
+                                      <div className={`${isVeryCramped ? 'w-1' : 'w-1.5'} ${isVeryCramped ? 'h-1' : 'h-1.5'} rounded-full bg-red-500`} />
                                     )}
                                   </div>
                                 )}

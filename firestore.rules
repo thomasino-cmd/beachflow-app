@@ -46,7 +46,7 @@ service cloud.firestore {
     function isValidLogEntry(data) {
       let requiredFields = ['date', 'start', 'end', 'isPaid', 'isWorked'];
       return data.keys().hasAll(requiredFields)
-          && data.keys().size() <= 8
+          && data.keys().size() <= 9
           && data.date is string && data.date.size() == 10
           && data.start is string && data.start.size() == 5
           && data.end is string && data.end.size() == 5
@@ -54,7 +54,8 @@ service cloud.firestore {
           && data.isWorked is bool
           && (!data.keys().hasAny(['notes']) || (data.notes is string && data.notes.size() <= 2000))
           && (!data.keys().hasAny(['customAmount']) || (data.customAmount is number))
-          && (!data.keys().hasAny(['isRainedOut']) || (data.isRainedOut is bool));
+          && (!data.keys().hasAny(['isRainedOut']) || (data.isRainedOut is bool))
+          && (!data.keys().hasAny(['isSick']) || (data.isSick is bool));
     }
 
     function isValidDayNote(data) {

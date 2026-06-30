@@ -9,6 +9,10 @@ const HISTORICAL_LOGS: LogEntry[] = [
   { date: '2026-05-03', start: '11:00', end: '16:00', isWorked: true, isPaid: true },
   { date: '2026-05-09', start: '12:00', end: '16:00', isWorked: true, isPaid: false },
   { date: '2026-05-10', start: '09:00', end: '18:00', isWorked: false, isPaid: false, isRainedOut: true },
+  { date: '2026-06-13', start: '08:00', end: '14:00', isWorked: false, isPaid: false, isSick: true },
+  { date: '2026-06-14', start: '08:00', end: '14:00', isWorked: false, isPaid: false, isSick: true },
+  { date: '2026-06-20', start: '08:00', end: '14:00', isWorked: false, isPaid: false, isSick: true },
+  { date: '2026-06-21', start: '08:00', end: '14:00', isWorked: false, isPaid: false, isSick: true },
 ];
 
 const HISTORICAL_NOTES: DayNote[] = [
@@ -17,10 +21,14 @@ const HISTORICAL_NOTES: DayNote[] = [
   { date: '2026-05-01', text: 'Inizio stagione ufficiale.' },
   { date: '2026-05-09', text: 'Turno weekend ancora da pagare.' },
   { date: '2026-05-10', text: 'CHIUSO PER MALTEMPO: Pioggia battente.' },
+  { date: '2026-06-13', text: 'INFORTUNIO O MALATTIA: Assente per infortunio o malattia.' },
+  { date: '2026-06-14', text: 'INFORTUNIO O MALATTIA: Assente per infortunio o malattia.' },
+  { date: '2026-06-20', text: 'INFORTUNIO O MALATTIA: Assente per infortunio o malattia.' },
+  { date: '2026-06-21', text: 'INFORTUNIO O MALATTIA: Assente per infortunio o malattia.' },
 ];
 
 export const importHistoricalData = async (userId: string) => {
-  const hasImported = localStorage.getItem(`imported_v2_${userId}`);
+  const hasImported = localStorage.getItem(`imported_v3_${userId}`);
   if (hasImported) return;
 
   console.log("Importing historical data for user:", userId);
@@ -33,5 +41,5 @@ export const importHistoricalData = async (userId: string) => {
     await saveDayNote(userId, note);
   }
 
-  localStorage.setItem(`imported_v2_${userId}`, 'true');
+  localStorage.setItem(`imported_v3_${userId}`, 'true');
 };

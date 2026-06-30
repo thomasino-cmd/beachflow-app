@@ -1,45 +1,18 @@
-import { GoogleGenAI } from "@google/genai";
-
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-
 export const generateBeachBriefing = async (weather: any, notes: any[], userName: string) => {
   try {
-    const prompt = `
-      Sei "Onda", l'assistente AI avanzato per operatori balneari in Italia.
-      L'utente si chiama: ${userName}.
-      
-      Dati attuali della spiaggia:
-      - Temperatura: ${weather.temp}°C
-      - Condizione: ${weather.condition}
-      - Pressione: ${weather.pressure} hPa
-      
-      Note recenti dell'operatore:
-      ${notes.slice(0, 5).map(n => `- ${n.date}: ${n.text}`).join('\n')}
-
-      Genera un breve bollettino giornaliero (max 3-4 punti) che includa:
-      1. Un consiglio operativo basato sul meteo (es. se c'è vento, consiglia di chiudere gli ombrelloni).
-      2. Una piccola nota motivazionale "mediterranea".
-      3. Suggerimento sulla gestione del flusso basato sulle note (se hanno avuto problemi in passato).
-      
-      Ritorna il risultato in formato JSON con questi tasti:
-      {
-        "title": "Titolo accattivante",
-        "advice": "Consiglio tecnico",
-        "motivation": "Frase motivazionale",
-        "alerts": ["allerta 1", "allerta 2"]
-      }
-      Usa solo lingua italiana. Sii professionale ma solare.
-    `;
-
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json"
-      }
+    const response = await fetch('/api/ai/briefing', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ weather, notes, userName }),
     });
 
-    return JSON.parse(response.text || '{}');
+    if (!response.ok) {
+      throw new Error(`Server returned status ${response.status}`);
+    }
+
+    return await response.json();
   } catch (error) {
     console.error("AI Error:", error);
     return {
